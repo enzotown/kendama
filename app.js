@@ -14,6 +14,11 @@
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 
+/* Skolappar's snippet (class mode): one game of four steps is a round, each step a level; the
+   round's result is the share of the steps caught at the first throw. */
+const report = (name, value) => window.skolappar?.event(name, value);
+let forstaKast = 0;
+
 const COL = {
   ink: '#43382f', dim: '#8a7c68', cream: '#fffaf3',
   wall: '#f3e3c6', wallD: '#e6d0ad', wallL: '#fbf1de',
@@ -258,6 +263,9 @@ function nyRunda() {
 function nyttSpel() {
   G.screen = 'spel'; G.fas = 'spel';
   G.runda = 0; G.klar = 0; G.misses = 0; G.hint = false;
+  forstaKast = 0;
+  report('round_start');
+  report('level', 1);
   G.conf = []; G.gnistor = []; G.timers = []; G.drag = null;
   G.rundaToken++;
   G.ken.x = (L.trackMin + L.trackMax) / 2;
@@ -271,6 +279,7 @@ function nyttSpel() {
 function fest() {
   G.screen = 'fest'; G.fas = 'fest';
   G.runda = ANTAL - 1;
+  report('round_done', Math.round(100 * forstaKast / ANTAL));
   G.misses = 0; G.hint = false;
   G.ball.state = 'vila';
   const p = viloplats(); G.ball.x = p.x; G.ball.y = p.y;
@@ -319,6 +328,7 @@ function fangad(x) {
 
   G.fas = 'klar';
   G.klar++;
+  if (G.misses === 0) forstaKast++;
   const sista = G.klar >= ANTAL;
   G.rundaToken++;
   const token = G.rundaToken;
@@ -327,6 +337,7 @@ function fangad(x) {
     if (G.screen !== 'spel') return;
     if (sista) { fest(); return; }
     G.runda++;
+    report('level', G.runda + 1);
     nyRunda();
     SND.knapp();
   });
@@ -337,6 +348,7 @@ function tappad() {
   if (b.tappad) return;
   b.tappad = true;
   G.misses++;
+  report('hint');
   G.senMiss = G.t;
   SND.fel();
   if (G.misses >= 2 && !G.hint) {
@@ -404,6 +416,7 @@ function stegBall(dt) {
       (b.topp == null || b.topp > m.plan - L.ballR * 0.6)) {
       b.tappad = true;
       G.misses++;
+      report('hint');
       SND.fel();
       speak(ROST.kort, true);
       if (G.misses >= 2 && !G.hint) {
